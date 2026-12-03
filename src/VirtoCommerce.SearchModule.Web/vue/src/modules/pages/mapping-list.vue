@@ -108,16 +108,17 @@ const bladeToolbar = ref<IBladeToolbar[]>([
     permissions: "search:index:manage",
     disabled: computed(() => !selection.value.length),
     async clickHandler() {
-      if (!(await showConfirmation(t("SEARCH.ALERTS.DELETE_FIELDS", { count: selection.value.length })))) return;
-      await closeChildren();
-      try {
-        const client = await getApiClient();
-        await client.delete(selection.value.map((x) => x.id!));
-        selection.value = [];
-      } catch (e) {
-        showError(errorText(e));
-      }
-      await load();
+      await closeChildren(async () => {
+        if (!(await showConfirmation(t("SEARCH.ALERTS.DELETE_FIELDS", { count: selection.value.length })))) return;
+        try {
+          const client = await getApiClient();
+          await client.delete(selection.value.map((x) => x.id!));
+          selection.value = [];
+        } catch (e) {
+          showError(errorText(e));
+        }
+        await load();
+      });
     },
   },
 ]);
