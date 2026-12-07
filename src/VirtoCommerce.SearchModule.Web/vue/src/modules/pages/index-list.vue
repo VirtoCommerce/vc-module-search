@@ -34,11 +34,9 @@
         :title="$t('SEARCH.PAGES.LIST.COLUMNS.STATE')"
       >
         <template #body="{ data: row }">
-          <div class="tw-inline-flex">
-            <VcStatus :variant="row.isActive ? 'success' : 'info'">
-              {{ row.isActive ? $t("SEARCH.PAGES.LIST.ACTIVE") : $t("SEARCH.PAGES.LIST.BACKUP") }}
-            </VcStatus>
-          </div>
+          <VcStatus :variant="row.isActive ? 'success' : 'info'">
+            {{ row.isActive ? $t("SEARCH.PAGES.LIST.ACTIVE") : $t("SEARCH.PAGES.LIST.BACKUP") }}
+          </VcStatus>
         </template>
       </VcColumn>
       <VcColumn
@@ -76,8 +74,8 @@ import {
   useBlade,
   usePermissions,
   usePopup,
-  type GlobalFilterConfig,
   type IBladeToolbar,
+  type SearchBarField,
   type TableAction,
 } from "@vc-shell/framework";
 import { VcBlade, VcColumn, VcDataTable, VcStatus } from "@vc-shell/framework/ui";
@@ -119,14 +117,13 @@ const filters = ref<Filters>({});
 // backup indices exist only for providers that swap (not Lucene); a backups value restored from the URL waits for that
 const showBackups = computed(() => swapSupported.value && !!filters.value.backups);
 
-// vc-shell 2.13 types global-filters as GlobalFilterConfig[], which lacks the search bar's toggle field
-const globalFilters = computed(
+const globalFilters = computed<SearchBarField[]>(
   () =>
     [
       { id: "neverBuilt", label: t("SEARCH.PAGES.LIST.FILTERS.NEVER_BUILT"), filter: { toggle: true } },
       { id: "lastBuild", label: t("SEARCH.PAGES.LIST.COLUMNS.LAST_BUILD"), filter: { range: ["builtFrom", "builtTo"] } },
-      swapSupported.value && { id: "backups", label: t("SEARCH.PAGES.LIST.FILTERS.BACKUPS"), filter: { toggle: true } },
-    ].filter(Boolean) as unknown as GlobalFilterConfig[],
+      ...(swapSupported.value ? [{ id: "backups", label: t("SEARCH.PAGES.LIST.FILTERS.BACKUPS"), filter: { toggle: true as const } }] : []),
+    ],
 );
 
 // the bar sends days (YYYY-MM-DD, both ends included), compared with the local day of the last build
