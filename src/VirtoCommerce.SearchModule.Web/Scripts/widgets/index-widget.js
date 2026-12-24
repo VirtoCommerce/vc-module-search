@@ -5,14 +5,16 @@ angular.module('virtoCommerce.searchModule')
         $scope.loading = true;
         function refresh() {
             searchApi.getDocIndex({ documentType: $scope.widget.documentType, documentId: blade.currentEntityId }, function (data) {
-                if (_.any(data)) {
-                    $scope.index = data[0];
-                    $scope.indexDate = moment.utc($scope.index.indexationdate, momentFormat);
-                }
+                $scope.index = _.first(data);
+                $scope.indexDate = $scope.index ? moment.utc($scope.index.indexationdate, momentFormat) : undefined;
 
-                $scope.loading = false;
-                updateStatus();
-            });
+                completeLoading();
+            }, completeLoading);
+        }
+
+        function completeLoading() {
+            $scope.loading = false;
+            updateStatus();
         }
 
         function updateStatus() {

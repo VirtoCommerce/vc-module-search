@@ -33,7 +33,7 @@ import { notification, useApiClient, useAsync, useBlade, usePopup, type IBladeTo
 import { VcBlade, VcCard, VcContainer, VcField, VcForm } from "@vc-shell/framework/ui";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { SearchIndexationModuleClient } from "../../api_client/virtocommerce.search";
+import { ApiException, SearchIndexationModuleClient } from "../../api_client/virtocommerce.search";
 import { errorText, indexDate } from "../utils";
 
 defineBlade({
@@ -56,8 +56,16 @@ const json = computed(() => JSON.stringify(doc.value, null, 2));
 
 const { loading, action: load } = useAsync(async () => {
   const client = await getApiClient();
-  const docs = (await client.getDocumentIndex(documentType, documentId)) as Record<string, unknown>[];
-  doc.value = docs[0];
+  try {
+    const docs = (await client.getDocumentIndex(documentType, documentId)) as Record<string, unknown>[];
+    doc.value = docs[0];
+  } catch (e) {
+    // the server refuses a type that is not registered for indexing: such an object has no index
+    if (!(ApiException.isApiException(e) && e.status === 400)) {
+      throw e;
+    }
+    doc.value = undefined;
+  }
 });
 
 load();

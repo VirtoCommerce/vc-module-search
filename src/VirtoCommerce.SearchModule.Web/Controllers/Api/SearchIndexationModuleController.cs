@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.Platform.Core.Jobs;
 using VirtoCommerce.Platform.Core.PushNotifications;
 using VirtoCommerce.Platform.Core.Security;
@@ -72,8 +73,15 @@ namespace VirtoCommerce.SearchModule.Web.Controllers.Api
         [HttpGet]
         [Route("index/{documentType}/{documentId}")]
         [Authorize(Permissions.IndexRead)]
+        [ProducesResponseType(typeof(IndexDocument[]), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<IndexDocument[]>> GetDocumentIndexAsync(string documentType, string documentId)
         {
+            if (!IsRegistered(documentType))
+            {
+                return DocumentTypeNotRegistered();
+            }
+
             var request = new SearchRequest
             {
                 Filter = new IdsFilter
@@ -137,9 +145,16 @@ namespace VirtoCommerce.SearchModule.Web.Controllers.Api
         [HttpPost]
         [Route("swapIndex")]
         [Authorize(Permissions.IndexRebuild)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult> SwapIndexAsync([FromBody] IndexingOptions option)
         {
             var documentType = option.DocumentType;
+
+            if (!IsRegistered(documentType))
+            {
+                return DocumentTypeNotRegistered();
+            }
 
             if (_searchProvider.Is<ISupportIndexSwap>(documentType, out var supportIndexSwapSearchProvider))
             {
@@ -153,6 +168,19 @@ namespace VirtoCommerce.SearchModule.Web.Controllers.Api
         private IEnumerable<string> GetDocumentTypes()
         {
             return _documentConfigs.Select(x => x.DocumentType).Distinct();
+        }
+
+        private bool IsRegistered(string documentType)
+        {
+            return _documentConfigs.Any(x => x.DocumentType.EqualsIgnoreCase(documentType));
+        }
+
+        private ObjectResult DocumentTypeNotRegistered()
+        {
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Document type is not registered",
+                detail: "The document type is not registered for indexing.");
         }
     }
 }

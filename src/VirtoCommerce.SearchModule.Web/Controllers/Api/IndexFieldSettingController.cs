@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -16,7 +17,8 @@ namespace VirtoCommerce.SearchModule.Web.Controllers.Api;
 public class IndexFieldSettingController(
     IIndexFieldSettingService crudService,
     IIndexFieldSettingSearchService searchService,
-    ISearchProvider searchProvider)
+    ISearchProvider searchProvider,
+    IEnumerable<IndexDocumentConfiguration> documentConfigs)
     : Controller
 {
     [HttpPost("search")]
@@ -49,11 +51,21 @@ public class IndexFieldSettingController(
     }
 
     [HttpGet("~/api/search/field-values")]
+    [ProducesResponseType(typeof(string[]), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<string[]>> GetFacetValues([FromQuery] string documentType, [FromQuery] string fieldName)
     {
         if (string.IsNullOrEmpty(documentType) || string.IsNullOrEmpty(fieldName))
         {
             return Ok(Array.Empty<string>());
+        }
+
+        if (!documentConfigs.Any(x => x.DocumentType.EqualsIgnoreCase(documentType)))
+        {
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Document type is not registered",
+                detail: "The document type is not registered for indexing.");
         }
 
         var searchRequest = new SearchRequest
