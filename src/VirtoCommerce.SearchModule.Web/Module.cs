@@ -48,7 +48,7 @@ namespace VirtoCommerce.SearchModule.Web
             // Not triggerable by name: a caller-supplied payload here would rebuild every index in the deployment.
             serviceCollection.AddBackgroundJob<IndexAllDocumentsJobHandler, IndexAllDocumentsJobPayload>(triggerable: false);
             serviceCollection.AddBackgroundJob<IndexDocumentsJobHandler, IndexDocumentsJobPayload>();
-            serviceCollection.AddBackgroundJob<DeleteDocumentsJobHandler, DeleteDocumentsJobPayload>();
+            serviceCollection.AddBackgroundJob<DeleteDocumentsJobHandler, DeleteDocumentsJobPayload>(triggerable: false);
 
             // Periodic "index what changed". Declared once here instead of being added and removed at runtime by
             // StartStopRecurringJobs: the engine re-evaluates the schedule whenever either setting changes.
